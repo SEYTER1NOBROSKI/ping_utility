@@ -7,7 +7,7 @@
 #include <string.h>
 #include <stdlib.h>
 
-char *reverse_dns_lookup (char *ip_address) {
+char *reverse_dns_lookup(char *ip_address) {
 
 	char buf[NI_MAXHOST];
 	int s;
@@ -43,7 +43,7 @@ char *reverse_dns_lookup (char *ip_address) {
 	return ptr;
 }
 
-int dns_lookup (char *hostname, char *ip_out, size_t max_len) {
+int dns_lookup(char *hostname, char *ip_out, size_t max_len) {
 	struct addrinfo hints;
 	struct addrinfo* result, * rp;
 	int status = -1;
