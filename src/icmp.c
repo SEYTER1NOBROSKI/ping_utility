@@ -8,9 +8,6 @@
 #define TIMEOUT_SEC 5
 //#define PACKET_SIZE 64
 
-//int tx_count = 0;
-//int rx_count = 0;
-
 struct icmp_echo_request {
 	struct icmphdr header;
 	char data[];
