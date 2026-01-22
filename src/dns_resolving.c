@@ -71,5 +71,6 @@ int dns_lookup(char *hostname, char *ip_out, size_t max_len) {
 		}
 	}
 	
+	freeaddrinfo(result);
 	return status;
 }

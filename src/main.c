@@ -9,6 +9,7 @@
 #include "../include/icmp.h"
 #include <arpa/inet.h>
 #include <sys/time.h>
+#include <signal.h>
 
 int main(int argc, char *argv[]) {
 
@@ -32,10 +33,18 @@ int main(int argc, char *argv[]) {
 	memset(&dest_addr, 0, sizeof(dest_addr));
 	dest_addr.sin_family = AF_INET;
 
-	if (inet_pton(AF_INET, argv[1], &dest_addr.sin_addr) <= 0) {
-	 	printf("Invalid IP address: %s\n", argv[1]);
-	 	close(s);
-	 	return 1;
+	signal(SIGINT, cleanup);
+
+	if (inet_pton(AF_INET, argv[1], &dest_addr.sin_addr) == 1) {
+		// printf("Invalid IP address: %s\n", argv[1]);
+		// close(s);
+		// return 1;
+		ping_loop(s, &dest_addr, packet_size);
+	} else {
+		char ip_str[INET_ADDRSTRLEN];
+		dns_lookup(argv[1], ip_str, sizeof(ip_str));
+		dest_addr.sin_addr.s_addr = inet_addr(ip_str);
+		ping_loop(s, &dest_addr, packet_size);
 	}
 	//prep_packet(buffer, seq, data_len);
 
@@ -57,7 +66,7 @@ int main(int argc, char *argv[]) {
 	//  	process_reply(recv_buffer, received_bytes, &src_addr,&start, &end);
 	// }
 
-	ping_loop(s, &dest_addr, packet_size);
+	//ping_loop(s, &dest_addr, packet_size);
 	
 	close(s);
 	return 0;

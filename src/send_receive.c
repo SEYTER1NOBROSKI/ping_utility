@@ -6,6 +6,7 @@
 #include <unistd.h>
 #include <sys/time.h>
 #include <string.h>
+#include <stdlib.h>
 #include "../include/dns_resolving.h"
 #include "../include/icmp.h"
 
@@ -33,7 +34,7 @@ int receive_packet(int sockfd, char *buffer, int buffer_size, struct sockaddr_in
 	int bytes_received = recvfrom(sockfd, buffer, buffer_size, 0, (struct sockaddr *)src_addr, &addr_len);
 	if (bytes_received < 0) {
 		printf("recvfrom failed or timed out\n");
-		return -1;
+		exit(1);
 	}
 
 	//printf("PONG: Received %d bytes from %s\n", bytes_received, reverse_dns_lookup((char *)&src_addr->sin_addr));
@@ -78,7 +79,7 @@ int ping_loop(int sockfd, struct sockaddr_in *dest_addr, int data_len) {
 		gettimeofday(&tv_start, NULL);
 		bytes = sent_packet(sockfd, dest_addr, send_buffer, packet_size);
 		if (bytes < 0) {
-			perror("sendto error");
+			printf("sendto error\n");
 			return -1;
 		}
 
@@ -92,4 +93,17 @@ int ping_loop(int sockfd, struct sockaddr_in *dest_addr, int data_len) {
 	}
 	
 	return 0;
+}
+
+void cleanup() {
+	printf("\n--------Ping statistics--------\n");
+	
+	float loss = 0.0;
+	if (tx_count > 0) {
+		loss = ((float)(tx_count - rx_count) / tx_count) * 100.0;
+	}
+
+	printf("%d packets transmitted, %d packets received, %.2f%% packet loss\n", tx_count, rx_count, loss);
+
+	exit(0);
 }
