@@ -14,21 +14,38 @@
 int main(int argc, char *argv[]) {
 
 	struct sockaddr_in dest_addr;
-	//struct sockaddr_in src_addr;
-	//char target_ip[INET6_ADDRSTRLEN];
 
 	int data_len = atoi(argv[2]);
-	//int seq = 1;
-
 	int packet_size = sizeof(struct icmphdr) + data_len;
-	//char buffer[packet_size];
+	int count = 0;
+	int ttl = 0;
+	
+	// if (argc != 3) {
+	// 	fprintf(stderr, "Usage: %s <IP_ADDRESS>/<HOSTNAME> <PACKET_SIZE> <COUNT>\n", argv[0]);
+	// 	return 1;
+	// }
 
-	if (argc != 3) {
-		fprintf(stderr, "Usage: %s <IP_ADDRESS>/<HOSTNAME> <PACKET_SIZE>\n", argv[0]);
-		return 1;
+	for (int i = 1; i < argc; i++) {
+		if (strcmp(argv[i], "-c") == 0) {
+			if (i + 1 < argc) {
+				count = atoi(argv[i + 1]);
+				i++; 
+			} else {
+				fprintf(stderr, "Error: Option -c requires an argument.\n");
+				return 1;
+			}
+		} else if (strcmp(argv[i], "-t") == 0) {
+			if (i + 1 < argc) {
+				ttl = atoi(argv[i + 1]);
+				i++; 
+			} else {
+				fprintf(stderr, "Error: Option -t requires an argument.\n");
+				return 1;
+			}
+		}
 	}
 
-	int s = init_raw_socket();
+	int s = init_raw_socket(ttl);
 
 	memset(&dest_addr, 0, sizeof(dest_addr));
 	dest_addr.sin_family = AF_INET;
@@ -36,37 +53,13 @@ int main(int argc, char *argv[]) {
 	signal(SIGINT, cleanup);
 
 	if (inet_pton(AF_INET, argv[1], &dest_addr.sin_addr) == 1) {
-		// printf("Invalid IP address: %s\n", argv[1]);
-		// close(s);
-		// return 1;
-		ping_loop(s, &dest_addr, packet_size);
+		ping_loop(s, &dest_addr, packet_size, count);
 	} else {
 		char ip_str[INET_ADDRSTRLEN];
 		dns_lookup(argv[1], ip_str, sizeof(ip_str));
 		dest_addr.sin_addr.s_addr = inet_addr(ip_str);
-		ping_loop(s, &dest_addr, packet_size);
+		ping_loop(s, &dest_addr, packet_size, count);
 	}
-	//prep_packet(buffer, seq, data_len);
-
-	//struct timeval start, end;
-	//gettimeofday(&start, NULL);
-	//dns_lookup(argv[1]);
-	// printf("Hostname: %s\n", reverse_dns_lookup(argv[1]));
-
-	// if (dns_lookup(argv[2], target_ip, sizeof(target_ip)) == 0) {
-	// 	printf("IP you need: %s\n", target_ip);
-	// }
-	//sent_packet(s, &dest_addr, buffer, packet_size);
-
-	//char recv_buffer[data_len + sizeof(struct icmphdr) + sizeof(struct ip)];
-	//int received_bytes = receive_packet(s, recv_buffer, sizeof(recv_buffer), &src_addr);
-
-	// if (received_bytes > 0) {
-	//  	gettimeofday(&end, NULL);
-	//  	process_reply(recv_buffer, received_bytes, &src_addr,&start, &end);
-	// }
-
-	//ping_loop(s, &dest_addr, packet_size);
 	
 	close(s);
 	return 0;

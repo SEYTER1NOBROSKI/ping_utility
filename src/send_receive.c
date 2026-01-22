@@ -14,6 +14,8 @@ int tx_count = 0;
 int rx_count = 0;
 
 int sent_packet(int sockfd, struct sockaddr_in *dest_addr, char *packet, int packet_size) {
+	int current_ttl;
+	socklen_t len = sizeof(current_ttl);
 	int bytes_sent = sendto(sockfd, packet, packet_size, 0, (struct sockaddr *)dest_addr, sizeof(*dest_addr));
 	if (bytes_sent < 0) {
 		printf("sendto failed\n");
@@ -24,7 +26,9 @@ int sent_packet(int sockfd, struct sockaddr_in *dest_addr, char *packet, int pac
 	inet_ntop(AF_INET, &(dest_addr->sin_addr), ip_str, INET_ADDRSTRLEN);
 	char *hostname = reverse_dns_lookup(ip_str);
 
-	printf("PING: Sent %d bytes to %s %s\n", bytes_sent, hostname ? hostname : ip_str, ip_str);
+	getsockopt(sockfd, IPPROTO_IP, IP_TTL, &current_ttl, &len);
+
+	printf("PING: Sent %d bytes to %s %s ttl=%d\n", bytes_sent, hostname ? hostname : ip_str, ip_str, current_ttl);
 
 	return bytes_sent;
 }
@@ -36,8 +40,6 @@ int receive_packet(int sockfd, char *buffer, int buffer_size, struct sockaddr_in
 		printf("recvfrom failed or timed out\n");
 		exit(1);
 	}
-
-	//printf("PONG: Received %d bytes from %s\n", bytes_received, reverse_dns_lookup((char *)&src_addr->sin_addr));
 
 	return bytes_received;
 }
@@ -65,15 +67,16 @@ void process_reply(char *recvbuf, int bytyes_received, struct sockaddr_in *from_
 	}
 }
 
-int ping_loop(int sockfd, struct sockaddr_in *dest_addr, int data_len) {
+int ping_loop(int sockfd, struct sockaddr_in *dest_addr, int data_len, int count) {
 	int packet_size = sizeof(struct icmphdr) + data_len;
 	char send_buffer[packet_size];
 	char recv_buffer[1024];
 	struct sockaddr_in from_addr;
 	struct timeval tv_start, tv_end;
 	int bytes;
+	int iterations = 1;
 
-	while (1) {
+	while (iterations <= count || count == 0) {
 		memset(send_buffer, 0, packet_size);
 		prep_packet(send_buffer, tx_count++, data_len);
 		gettimeofday(&tv_start, NULL);
@@ -89,6 +92,12 @@ int ping_loop(int sockfd, struct sockaddr_in *dest_addr, int data_len) {
 			process_reply(recv_buffer, bytes, &from_addr, &tv_start, &tv_end);
 		}
 		
+		if (count == 0) {
+			iterations = 1;
+		} else {
+			iterations++;
+		}
+
 		sleep(1);
 	}
 	

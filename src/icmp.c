@@ -32,12 +32,12 @@ unsigned short checksum(void *b, int len) {
 	return result;
 }
 
-int init_raw_socket() {
+int init_raw_socket(int ttl) {
 	int sockfd = socket(AF_INET, SOCK_RAW, IPPROTO_ICMP);
 
 	if (sockfd < 0) {
 		printf("Socket creation failed\n");
-		return 1;
+		return -1;
 	}
 
 	struct timeval timeout;
@@ -45,7 +45,15 @@ int init_raw_socket() {
 	timeout.tv_usec = 0;
 	if (setsockopt(sockfd, SOL_SOCKET, SO_RCVTIMEO, (const char*)&timeout, sizeof(timeout)) < 0) {
 		printf("Set socket options failed\n");
-		return 1;
+		return -1;
+	}
+
+	if (ttl > 0) {
+		if (setsockopt(sockfd, IPPROTO_IP, IP_TTL, &ttl, sizeof(ttl)) != 0) {
+			printf("Set TTL option failed\n");
+			close(sockfd);
+			return -1;
+		}
 	}
 
 	return sockfd;
