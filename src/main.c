@@ -19,11 +19,6 @@ int main(int argc, char *argv[]) {
 	int packet_size = sizeof(struct icmphdr) + data_len;
 	int count = 0;
 	int ttl = 0;
-	
-	// if (argc != 3) {
-	// 	fprintf(stderr, "Usage: %s <IP_ADDRESS>/<HOSTNAME> <PACKET_SIZE> <COUNT>\n", argv[0]);
-	// 	return 1;
-	// }
 
 	for (int i = 1; i < argc; i++) {
 		if (strcmp(argv[i], "-c") == 0) {

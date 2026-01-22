@@ -34,10 +34,8 @@ char *reverse_dns_lookup(char *ip_address) {
 	if (s != 0) {
 	 	fprintf(stderr, "getnameinfo error: %s\n", gai_strerror(s));
 		return NULL;
-	} 
-	//else {
-	// 	printf("Hostname: %s\n", buf);
-	// }
+	}
+	
 	char *ptr = buf;
 
 	return ptr;
