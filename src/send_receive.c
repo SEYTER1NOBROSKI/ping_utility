@@ -5,7 +5,9 @@
 #include <arpa/inet.h>
 #include <unistd.h>
 #include <sys/time.h>
+#include <string.h>
 #include "../include/dns_resolving.h"
+#include "../include/icmp.h"
 
 int tx_count = 0;
 int rx_count = 0;
@@ -60,4 +62,34 @@ void process_reply(char *recvbuf, int bytyes_received, struct sockaddr_in *from_
 				ip_header->ip_ttl,
 				rtt);
 	}
+}
+
+int ping_loop(int sockfd, struct sockaddr_in *dest_addr, int data_len) {
+	int packet_size = sizeof(struct icmphdr) + data_len;
+	char send_buffer[packet_size];
+	char recv_buffer[1024];
+	struct sockaddr_in from_addr;
+	struct timeval tv_start, tv_end;
+	int bytes;
+
+	while (1) {
+		memset(send_buffer, 0, packet_size);
+		prep_packet(send_buffer, tx_count++, data_len);
+		gettimeofday(&tv_start, NULL);
+		bytes = sent_packet(sockfd, dest_addr, send_buffer, packet_size);
+		if (bytes < 0) {
+			perror("sendto error");
+			return -1;
+		}
+
+		bytes = receive_packet(sockfd, recv_buffer, sizeof(recv_buffer), &from_addr);
+		gettimeofday(&tv_end, NULL);
+		if (bytes > 0) {
+			process_reply(recv_buffer, bytes, &from_addr, &tv_start, &tv_end);
+		}
+		
+		sleep(1);
+	}
+	
+	return 0;
 }

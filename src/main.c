@@ -13,14 +13,14 @@
 int main(int argc, char *argv[]) {
 
 	struct sockaddr_in dest_addr;
-	struct sockaddr_in src_addr;
+	//struct sockaddr_in src_addr;
 	//char target_ip[INET6_ADDRSTRLEN];
 
 	int data_len = atoi(argv[2]);
-	int seq = 1;
+	//int seq = 1;
 
 	int packet_size = sizeof(struct icmphdr) + data_len;
-	char buffer[packet_size];
+	//char buffer[packet_size];
 
 	if (argc != 3) {
 		fprintf(stderr, "Usage: %s <IP_ADDRESS>/<HOSTNAME> <PACKET_SIZE>\n", argv[0]);
@@ -33,29 +33,31 @@ int main(int argc, char *argv[]) {
 	dest_addr.sin_family = AF_INET;
 
 	if (inet_pton(AF_INET, argv[1], &dest_addr.sin_addr) <= 0) {
-		printf("Invalid IP address: %s\n", argv[1]);
-		close(s);
-		return 1;
+	 	printf("Invalid IP address: %s\n", argv[1]);
+	 	close(s);
+	 	return 1;
 	}
-	prep_packet(buffer, seq, data_len);
+	//prep_packet(buffer, seq, data_len);
 
-	struct timeval start, end;
-	gettimeofday(&start, NULL);
+	//struct timeval start, end;
+	//gettimeofday(&start, NULL);
 	//dns_lookup(argv[1]);
 	// printf("Hostname: %s\n", reverse_dns_lookup(argv[1]));
 
 	// if (dns_lookup(argv[2], target_ip, sizeof(target_ip)) == 0) {
 	// 	printf("IP you need: %s\n", target_ip);
 	// }
-	sent_packet(s, &dest_addr, buffer, packet_size);
+	//sent_packet(s, &dest_addr, buffer, packet_size);
 
-	char recv_buffer[1024];
-	int received_bytes = receive_packet(s, recv_buffer, sizeof(recv_buffer), &src_addr);
+	//char recv_buffer[data_len + sizeof(struct icmphdr) + sizeof(struct ip)];
+	//int received_bytes = receive_packet(s, recv_buffer, sizeof(recv_buffer), &src_addr);
 
-	if (received_bytes > 0) {
-		gettimeofday(&end, NULL);
-		process_reply(recv_buffer, received_bytes, &src_addr,&start, &end);
-	}
+	// if (received_bytes > 0) {
+	//  	gettimeofday(&end, NULL);
+	//  	process_reply(recv_buffer, received_bytes, &src_addr,&start, &end);
+	// }
+
+	ping_loop(s, &dest_addr, packet_size);
 	
 	close(s);
 	return 0;
