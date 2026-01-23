@@ -1,4 +1,5 @@
 #include <netinet/ip_icmp.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
@@ -48,6 +49,39 @@ void process_reply(char *recvbuf, int bytyes_received, struct sockaddr_in *from_
 	struct ip *ip_header = (struct ip *)recvbuf;
 	int ip_header_len = ip_header->ip_hl * 4;
 	struct icmp *icmp_reply = (struct icmp *)(recvbuf + ip_header_len);
+
+	// 1. Get IHL (Internet Header Length)
+	// IHL is located in the lower 4 bits of the first byte (0th index)
+	// 0x0F is the bit mask 00001111
+	uint8_t ihl = recvbuf[0] & 0x0F;
+	int ip_len = ihl * 4;
+
+	// 2. Get TTL (Time To Live)
+	// TTL is located at the 9th byte (8th index)
+	uint8_t ttl = recvbuf[8];
+
+	struct in_addr src, dest;
+
+	// Copy 4 bytes, starting with the 12th, into the structure
+	memcpy(&src, recvbuf + 12, 4);  // Source IP address
+	memcpy(&dest, recvbuf + 16, 4); // Destination IP address
+
+	printf("TTL: %d\n", ttl);
+	printf("Src: %s\n", inet_ntoa(src));
+	printf("Dst: %s\n", inet_ntoa(dest));
+
+	//ICMP
+	//in 9th byte (9th index) is the protocol
+	if (recvbuf[9] == 1) { //1 is ICMP
+		uint8_t *icmp_pointer = (uint8_t *)recvbuf + ip_len;
+
+		// Type is the 0th byte of the ICMP header
+		uint8_t type = icmp_pointer[0];
+		// Code is the 1st byte of the ICMP header
+		uint8_t code = icmp_pointer[1];
+
+		printf("ICMP Type: %d, Code: %d\n", type, code);
+	}
 
 	if (icmp_reply->icmp_type == ICMP_ECHOREPLY && ntohs(icmp_reply->icmp_id) == (getpid() & 0xFFFF)) {
 		rx_count++;
